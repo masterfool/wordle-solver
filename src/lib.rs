@@ -4,6 +4,8 @@
 
 pub mod coloring;
 pub mod solver;
+#[cfg(target_arch = "wasm32")]
+pub mod wasm;
 pub mod words;
 
 pub use coloring::Coloring;

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wordle Solver</title>
+</head>
+<body>
+  <p id="output">Loading solver…</p>
+  <script type="module">
+    import init, { suggest, remainingCount } from './pkg/wordle_solver.js';
+
+    const output = document.getElementById('output');
+    try {
+      await init();
+      const total = remainingCount('');
+      const s = suggest('align:bbbbb');
+      output.textContent =
+        `Word list: ${total} words. After align:bbbbb, suggest "${s.word}" ` +
+        `(${s.candidates} candidates, ${s.expectedGuesses.toFixed(3)} expected guesses).`;
+    } catch (e) {
+      output.textContent = `Solver failed: ${e}`;
+    }
+  </script>
+</body>
+</html>

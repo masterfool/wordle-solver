@@ -1,0 +1,65 @@
+//! WebAssembly bindings. Clues cross the JS boundary as a single
+//! whitespace-separated string of WORD:COLORING pairs, e.g.
+//! "crane:bygbb pilot:bbbyg".
+
+use wasm_bindgen::prelude::*;
+
+use crate::solver::{best_guess, filter_candidates, Clue};
+use crate::words::word_list;
+
+#[wasm_bindgen]
+pub struct Suggestion {
+    word: String,
+    expected_guesses: f64,
+    candidates: usize,
+}
+
+#[wasm_bindgen]
+impl Suggestion {
+    #[wasm_bindgen(getter)]
+    pub fn word(&self) -> String {
+        self.word.clone()
+    }
+
+    #[wasm_bindgen(getter = expectedGuesses)]
+    pub fn expected_guesses(&self) -> f64 {
+        self.expected_guesses
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn candidates(&self) -> usize {
+        self.candidates
+    }
+}
+
+/// The best next guess given the clues so far, or an error if the clues are
+/// malformed or no word matches them.
+#[wasm_bindgen]
+pub fn suggest(clues: &str) -> Result<Suggestion, JsError> {
+    let clues = parse_clues(clues)?;
+    let words = word_list();
+    let candidates = filter_candidates(&words, &clues);
+
+    let suggestion =
+        best_guess(&candidates).ok_or_else(|| JsError::new("no words match the given clues"))?;
+
+    Ok(Suggestion {
+        expected_guesses: suggestion.expected_guesses(),
+        word: suggestion.word,
+        candidates: suggestion.candidates,
+    })
+}
+
+/// How many words remain consistent with the clues so far.
+#[wasm_bindgen(js_name = remainingCount)]
+pub fn remaining_count(clues: &str) -> Result<usize, JsError> {
+    let clues = parse_clues(clues)?;
+    Ok(filter_candidates(&word_list(), &clues).len())
+}
+
+fn parse_clues(clues: &str) -> Result<Vec<Clue>, JsError> {
+    clues
+        .split_whitespace()
+        .map(|pair| pair.parse().map_err(|e: String| JsError::new(&e)))
+        .collect()
+}
