@@ -9,6 +9,7 @@ let rows = [];
 let solverReady = false;
 let thinking = false;
 let requestId = 0;
+let firstGuess = null; // Precomputed opening word, delivered by the worker.
 
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
@@ -37,6 +38,7 @@ worker.onmessage = (event) => {
   const message = event.data;
   if (message.type === 'ready') {
     solverReady = true;
+    firstGuess = message.firstGuess;
     suggestButton.disabled = false;
     refreshCount();
   } else if (message.type === 'suggest') {
@@ -169,6 +171,16 @@ function requestSuggestion() {
   }
   if (rows.length >= MAX_ROWS) {
     setStatus('Board is full — clear to start over.', true);
+    return;
+  }
+  if (rows.length === 0 && firstGuess) {
+    // The empty-board search takes minutes; the answer is precomputed.
+    rows.push({
+      letters: firstGuess.split(''),
+      colors: Array(WORD_LENGTH).fill('black'),
+    });
+    render();
+    setStatus(`Suggested “${firstGuess}” — the precomputed best opening word.`);
     return;
   }
   thinking = true;

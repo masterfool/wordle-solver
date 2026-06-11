@@ -50,6 +50,12 @@ pub fn suggest(clues: &str) -> Result<Suggestion, JsError> {
     })
 }
 
+/// The precomputed best opening word for an empty board.
+#[wasm_bindgen(js_name = firstGuess)]
+pub fn first_guess() -> String {
+    crate::solver::FIRST_GUESS.to_string()
+}
+
 /// How many words remain consistent with the clues so far.
 #[wasm_bindgen(js_name = remainingCount)]
 pub fn remaining_count(clues: &str) -> Result<usize, JsError> {

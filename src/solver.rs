@@ -5,6 +5,12 @@ use rand::seq::SliceRandom;
 
 use crate::coloring::Coloring;
 
+/// The word the solver picks on an empty board, precomputed by running the
+/// CLI with no arguments (a multi-minute search) so the web app can answer
+/// instantly. Expected guesses: 3.713. Ties break randomly, so regenerating
+/// may legitimately produce a different word with the same total.
+pub const FIRST_GUESS: &str = "scamp";
+
 /// One completed guess and the coloring Wordle showed for it.
 #[derive(Clone, Debug)]
 pub struct Clue {
@@ -255,6 +261,11 @@ mod tests {
         assert_eq!(s.word, "pbzzz");
         assert_eq!(s.total_guesses, 7);
         assert_eq!(s.expected_guesses(), 1.75);
+    }
+
+    #[test]
+    fn first_guess_is_a_real_candidate() {
+        assert!(crate::words::word_list().contains(&FIRST_GUESS));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 // Runs the WASM solver off the main thread so suggestions never freeze the UI.
-import init, { suggest, remainingCount } from './pkg/wordle_solver.js';
+import init, { suggest, remainingCount, firstGuess } from './pkg/wordle_solver.js';
 
-const ready = init().then(() => self.postMessage({ type: 'ready' }));
+const ready = init().then(() => self.postMessage({ type: 'ready', firstGuess: firstGuess() }));
 
 self.onmessage = async (event) => {
   await ready;
