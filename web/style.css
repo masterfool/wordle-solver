@@ -82,6 +82,11 @@ main {
   background: var(--green);
 }
 
+.tile.selected {
+  outline: 2px solid #d7dadc;
+  outline-offset: 1px;
+}
+
 .status {
   min-height: 1.4em;
   font-size: 1rem;

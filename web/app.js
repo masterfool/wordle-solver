@@ -10,6 +10,9 @@ let solverReady = false;
 let thinking = false;
 let requestId = 0;
 let firstGuess = null; // Precomputed opening word, delivered by the worker.
+// Column whose color ↑/↓ adjust, within the last non-empty row;
+// null means the most recently entered letter.
+let selectedCol = null;
 
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
@@ -25,7 +28,13 @@ for (let r = 0; r < MAX_ROWS; r++) {
   for (let c = 0; c < WORD_LENGTH; c++) {
     const tile = document.createElement('div');
     tile.className = 'tile';
-    tile.addEventListener('click', () => cycleTileColor(r, c, 1));
+    tile.addEventListener('click', () => {
+      const row = rows[r];
+      if (r === rows.length - 1 && row && c < row.letters.length) {
+        selectedCol = c; // Keep ↑/↓ on the tile that was just clicked.
+      }
+      cycleTileColor(r, c, 1);
+    });
     rowEl.appendChild(tile);
     rowTiles.push(tile);
   }
@@ -52,19 +61,44 @@ worker.onerror = (event) => {
 };
 
 function render() {
+  const selected = selectedTile();
   for (let r = 0; r < MAX_ROWS; r++) {
     for (let c = 0; c < WORD_LENGTH; c++) {
       const tile = tiles[r][c];
       const row = rows[r];
       if (row && c < row.letters.length) {
+        const isSelected = selected && selected.rowIndex === r && selected.col === c;
         tile.textContent = row.letters[c];
-        tile.className = `tile filled ${row.colors[c]}`;
+        tile.className = `tile filled ${row.colors[c]}${isSelected ? ' selected' : ''}`;
       } else {
         tile.textContent = '';
         tile.className = 'tile';
       }
     }
   }
+}
+
+// The tile ↑/↓ recolor: the selected column of the last non-empty row,
+// defaulting to its most recent letter.
+function selectedTile() {
+  const rowIndex = rows.length - 1;
+  const row = rows[rowIndex];
+  if (!row || row.letters.length === 0) {
+    return null;
+  }
+  const latest = row.letters.length - 1;
+  const col = selectedCol === null ? latest : Math.min(selectedCol, latest);
+  return { rowIndex, col };
+}
+
+function moveSelection(direction) {
+  const selected = selectedTile();
+  if (!selected) {
+    return;
+  }
+  const max = rows[selected.rowIndex].letters.length - 1;
+  selectedCol = Math.max(0, Math.min(selected.col + direction, max));
+  render();
 }
 
 function setStatus(text, isError = false) {
@@ -95,6 +129,7 @@ function addLetter(letter) {
   }
   row.letters.push(letter);
   row.colors.push('black');
+  selectedCol = null;
   boardChanged();
 }
 
@@ -108,15 +143,16 @@ function deleteLetter() {
   if (row.letters.length === 0) {
     rows.pop();
   }
+  selectedCol = null;
   boardChanged();
 }
 
-function cycleLatestColor(direction) {
-  const row = rows[rows.length - 1];
-  if (!row || row.letters.length === 0) {
+function cycleSelectedColor(direction) {
+  const selected = selectedTile();
+  if (!selected) {
     return;
   }
-  cycleTileColor(rows.length - 1, row.letters.length - 1, direction);
+  cycleTileColor(selected.rowIndex, selected.col, direction);
 }
 
 function cycleTileColor(rowIndex, colIndex, direction) {
@@ -132,6 +168,7 @@ function cycleTileColor(rowIndex, colIndex, direction) {
 function clearBoard() {
   rows = [];
   thinking = false;
+  selectedCol = null;
   boardChanged();
 }
 
@@ -179,6 +216,7 @@ function requestSuggestion() {
       letters: firstGuess.split(''),
       colors: Array(WORD_LENGTH).fill('black'),
     });
+    selectedCol = null;
     render();
     setStatus(`Suggested “${firstGuess}” — the precomputed best opening word.`);
     return;
@@ -206,6 +244,7 @@ function onSuggestion(message) {
     // greens/yellows here are already certain from earlier clues.
     colors: message.coloring.split('').map((letter) => colorNames[letter]),
   });
+  selectedCol = null;
   render();
   const plural = message.candidates === 1 ? '' : 's';
   setStatus(
@@ -223,9 +262,13 @@ document.addEventListener('keydown', (event) => {
   } else if (event.key === 'Backspace') {
     deleteLetter();
   } else if (event.key === 'ArrowUp') {
-    cycleLatestColor(1);
+    cycleSelectedColor(1);
   } else if (event.key === 'ArrowDown') {
-    cycleLatestColor(-1);
+    cycleSelectedColor(-1);
+  } else if (event.key === 'ArrowLeft') {
+    moveSelection(-1);
+  } else if (event.key === 'ArrowRight') {
+    moveSelection(1);
   } else if (event.key === 'Tab') {
     requestSuggestion();
   } else {
