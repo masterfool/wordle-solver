@@ -271,6 +271,8 @@ document.addEventListener('keydown', (event) => {
     moveSelection(1);
   } else if (event.key === 'Tab') {
     requestSuggestion();
+  } else if (event.key === 'Escape') {
+    clearBoard();
   } else {
     return;
   }
