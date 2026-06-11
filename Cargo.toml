@@ -10,6 +10,10 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 rand = "0.8.5"
 
+# wasm32 has no threads, so the parallel top-level search is native-only.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = "1"
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
 # rand's entropy source; the js feature wires it to the browser's crypto API.

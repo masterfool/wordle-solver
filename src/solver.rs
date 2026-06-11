@@ -110,7 +110,7 @@ pub fn best_guess_in_order(candidates: &[&str]) -> Option<Suggestion> {
     let mut max_depth = 2;
     loop {
         let max_steps = max_depth * ids.len();
-        if let Some(choice) = search(&ids, &matrix, max_depth, max_steps) {
+        if let Some(choice) = search_top(&ids, &matrix, max_depth, max_steps) {
             return Some(Suggestion {
                 word: candidates[choice.id].to_string(),
                 total_guesses: choice.steps,
@@ -124,6 +124,50 @@ pub fn best_guess_in_order(candidates: &[&str]) -> Option<Suggestion> {
 struct Choice {
     id: usize,
     steps: usize,
+}
+
+/// The top-level search: like [`search`], but spreads the outermost loop over
+/// guesses across all cores. Only the first level is parallelized — each
+/// top-level guess is already a large independent unit of work — and the
+/// branch-and-bound budget is shared through an atomic so threads still prune
+/// against the best total found anywhere. Returns the same word as the
+/// sequential search (the first candidate in list order with the minimal
+/// total); the shared bound only affects how much work pruning skips.
+#[cfg(not(target_arch = "wasm32"))]
+fn search_top(ids: &[usize], matrix: &ColoringMatrix, max_depth: usize, max_steps: usize) -> Option<Choice> {
+    use rayon::prelude::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    if ids.len() <= 2 || max_depth < 2 {
+        return search(ids, matrix, max_depth, max_steps);
+    }
+
+    let best_steps = AtomicUsize::new(max_steps + 1);
+    let totals: Vec<Option<usize>> = ids
+        .par_iter()
+        .map(|&guess| {
+            let bound = best_steps.load(Ordering::Relaxed);
+            let steps = evaluate_guess(guess, ids, matrix, max_depth, bound)?;
+            best_steps.fetch_min(steps, Ordering::Relaxed);
+            Some(steps)
+        })
+        .collect();
+
+    ids.iter()
+        .zip(totals)
+        .filter_map(|(&id, steps)| steps.map(|steps| Choice { id, steps }))
+        .fold(None, |best: Option<Choice>, choice| {
+            match best {
+                Some(best) if best.steps <= choice.steps => Some(best),
+                _ => Some(choice),
+            }
+        })
+        .filter(|best| best.steps <= max_steps)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn search_top(ids: &[usize], matrix: &ColoringMatrix, max_depth: usize, max_steps: usize) -> Option<Choice> {
+    search(ids, matrix, max_depth, max_steps)
 }
 
 /// Finds the guess among `ids` minimizing the total guesses to reach every
@@ -147,36 +191,43 @@ fn search(ids: &[usize], matrix: &ColoringMatrix, max_depth: usize, max_steps: u
     let mut best_steps = max_steps + 1;
 
     for &guess in ids {
-        // Every candidate costs one step for this guess.
-        let mut steps = ids.len();
-        let mut pruned = false;
-
-        for (coloring, group) in partition_by_guess(ids, guess, matrix) {
-            // The all-green group is the guess itself, already solved.
-            if coloring.is_all_green() {
-                continue;
+        if let Some(steps) = evaluate_guess(guess, ids, matrix, max_depth, best_steps) {
+            if steps < best_steps {
+                best = Some(Choice { id: guess, steps });
+                best_steps = steps;
             }
-
-            match search(&group, matrix, max_depth - 1, best_steps) {
-                Some(choice) => steps += choice.steps,
-                None => {
-                    pruned = true;
-                    break;
-                }
-            }
-            if steps > best_steps {
-                pruned = true;
-                break;
-            }
-        }
-
-        if !pruned && steps < best_steps {
-            best = Some(Choice { id: guess, steps });
-            best_steps = steps;
         }
     }
 
     best
+}
+
+/// Total guesses to reach every word in `ids` when `guess` is played first,
+/// or `None` if that total exceeds `bound` (or no strategy fits within
+/// `max_depth` further guesses) — the branch-and-bound prune.
+fn evaluate_guess(
+    guess: usize,
+    ids: &[usize],
+    matrix: &ColoringMatrix,
+    max_depth: usize,
+    bound: usize,
+) -> Option<usize> {
+    // Every candidate costs one step for this guess.
+    let mut steps = ids.len();
+
+    for (coloring, group) in partition_by_guess(ids, guess, matrix) {
+        // The all-green group is the guess itself, already solved.
+        if coloring.is_all_green() {
+            continue;
+        }
+
+        steps += search(&group, matrix, max_depth - 1, bound)?.steps;
+        if steps > bound {
+            return None;
+        }
+    }
+
+    Some(steps)
 }
 
 /// Groups the candidates by the coloring they would produce if `guess` were
