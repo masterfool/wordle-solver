@@ -60,6 +60,25 @@ impl Coloring {
     pub fn is_all_green(&self) -> bool {
         *self == Self::ALL_GREEN
     }
+
+    /// The five per-position values, leftmost letter first
+    /// (black = 0 < yellow = 1 < green = 2).
+    pub(crate) fn pairs(&self) -> [u32; 5] {
+        let mut pairs = [0; 5];
+        for (i, pair) in pairs.iter_mut().enumerate() {
+            *pair = (self.bit_pairs >> (2 * (4 - i))) & 3;
+        }
+        pairs
+    }
+
+    pub(crate) fn from_pairs(pairs: [u32; 5]) -> Coloring {
+        let mut bit_pairs = 0;
+        for pair in pairs {
+            debug_assert!(pair <= GREEN);
+            bit_pairs = bit_pairs * 4 + pair;
+        }
+        Coloring { bit_pairs }
+    }
 }
 
 fn letter_indices(word: &str) -> [usize; 5] {
@@ -147,6 +166,17 @@ mod tests {
         // Both e's in "tense" are matched by greens, so the leading e of
         // "eerie" gets no yellow.
         assert_eq!(coloring("eerie", "tense"), "bgbbg");
+    }
+
+    #[test]
+    fn pairs_round_trip() {
+        for s in ["ggggg", "bbbbb", "gybbg", "ybgyb"] {
+            let c: Coloring = s.parse().unwrap();
+            assert_eq!(Coloring::from_pairs(c.pairs()), c);
+        }
+        // Leftmost letter is pairs[0].
+        let c: Coloring = "gbbbb".parse().unwrap();
+        assert_eq!(c.pairs(), [2, 0, 0, 0, 0]);
     }
 
     #[test]

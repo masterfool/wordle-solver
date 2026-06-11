@@ -4,12 +4,13 @@
 
 use wasm_bindgen::prelude::*;
 
-use crate::solver::{best_guess, filter_candidates, Clue};
+use crate::solver::{baseline_coloring, best_guess, filter_candidates, Clue};
 use crate::words::word_list;
 
 #[wasm_bindgen]
 pub struct Suggestion {
     word: String,
+    coloring: String,
     expected_guesses: f64,
     candidates: usize,
 }
@@ -19,6 +20,13 @@ impl Suggestion {
     #[wasm_bindgen(getter)]
     pub fn word(&self) -> String {
         self.word.clone()
+    }
+
+    /// The weakest feedback each letter could still receive ("g"/"y"/"b" per
+    /// position) — the natural starting colors for the suggested row.
+    #[wasm_bindgen(getter)]
+    pub fn coloring(&self) -> String {
+        self.coloring.clone()
     }
 
     #[wasm_bindgen(getter = expectedGuesses)]
@@ -45,6 +53,7 @@ pub fn suggest(clues: &str) -> Result<Suggestion, JsError> {
 
     Ok(Suggestion {
         expected_guesses: suggestion.expected_guesses(),
+        coloring: baseline_coloring(&suggestion.word, &candidates).to_string(),
         word: suggestion.word,
         candidates: suggestion.candidates,
     })

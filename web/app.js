@@ -199,9 +199,12 @@ function onSuggestion(message) {
     setStatus(message.error, true);
     return;
   }
+  const colorNames = { g: 'green', y: 'yellow', b: 'black' };
   rows.push({
     letters: message.word.split(''),
-    colors: Array(WORD_LENGTH).fill('black'),
+    // Pre-colored with the weakest feedback each letter could still get;
+    // greens/yellows here are already certain from earlier clues.
+    colors: message.coloring.split('').map((letter) => colorNames[letter]),
   });
   render();
   const plural = message.candidates === 1 ? '' : 's';

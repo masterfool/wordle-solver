@@ -13,6 +13,7 @@ self.onmessage = async (event) => {
         id,
         type,
         word: s.word,
+        coloring: s.coloring,
         expectedGuesses: s.expectedGuesses,
         candidates: s.candidates,
       });

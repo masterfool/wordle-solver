@@ -52,6 +52,24 @@ pub fn filter_candidates<'a>(words: &[&'a str], clues: &[Clue]) -> Vec<&'a str> 
         .collect()
 }
 
+/// The weakest feedback each letter of `guess` could still receive: a
+/// position is black if any candidate would color it black, else yellow if
+/// any would color it yellow, else green (every candidate forces it). Used to
+/// pre-color a suggested word with what is already known.
+pub fn baseline_coloring(guess: &str, candidates: &[&str]) -> Coloring {
+    let weakest = candidates
+        .iter()
+        .map(|target| Coloring::of_guess(guess, target).pairs())
+        .reduce(|mut weakest, pairs| {
+            for i in 0..5 {
+                weakest[i] = weakest[i].min(pairs[i]);
+            }
+            weakest
+        })
+        .unwrap_or_default();
+    Coloring::from_pairs(weakest)
+}
+
 /// The solver's recommended next guess.
 #[derive(Clone, Debug)]
 pub struct Suggestion {
@@ -261,6 +279,30 @@ mod tests {
         assert_eq!(s.word, "pbzzz");
         assert_eq!(s.total_guesses, 7);
         assert_eq!(s.expected_guesses(), 1.75);
+    }
+
+    #[test]
+    fn baseline_coloring_forces_green_for_lone_candidate() {
+        assert_eq!(baseline_coloring("crane", &["crane"]).to_string(), "ggggg");
+    }
+
+    #[test]
+    fn baseline_coloring_prefers_black_over_green() {
+        // Position 1 is black against "shock", so it shows black even though
+        // "stock" itself would make it green.
+        assert_eq!(
+            baseline_coloring("stock", &["stock", "shock"]).to_string(),
+            "gbggg"
+        );
+    }
+
+    #[test]
+    fn baseline_coloring_yields_yellow_when_never_black_or_green() {
+        // The a is in every candidate (never black) but never at position 0.
+        assert_eq!(
+            baseline_coloring("axxxx", &["zazzz", "zzazz"]).to_string(),
+            "ybbbb"
+        );
     }
 
     #[test]
