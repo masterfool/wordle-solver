@@ -22,10 +22,10 @@ The status line shows how many words are still possible.
 
 ## How it works
 
-The solver assumes every word in the built-in answer list (2,309 words) is
-equally likely, filters the list down to the words consistent with all
-feedback so far, then picks the candidate that minimizes the expected number
-of guesses to reach the answer. The search is exact (recursive over feedback
+The solver assumes every word in the built-in answer list (2,903 words; see
+below) is equally likely, filters the list down to the words consistent with
+all feedback so far, then picks the candidate that minimizes the expected
+number of guesses to reach the answer. The search is exact (recursive over feedback
 partitions, with iterative deepening and branch-and-bound pruning), not a
 one-step entropy heuristic.
 
@@ -37,8 +37,26 @@ Two properties to be aware of:
 - Ties between equally good guesses are broken randomly, so you may get
   different suggestions for the same board.
 
-The optimal opening word ("scamp", 3.713 expected guesses) is precomputed
-and embedded, since that search takes minutes.
+The optimal opening word is precomputed and embedded (see
+`solver::FIRST_GUESS`), since that search takes minutes.
+
+## Word list
+
+`words.txt` is derived from the NYT WordleBot's current word list as tracked
+by [wordletools](https://wordletools.azurewebsites.net/weightedbottles),
+which also estimates how likely WordleBot considers each word as a solution.
+The original 2,309-word Wordle list is both stale (NYT answers like KAZOO,
+GUANO, and SNAFU were never in it) and unpruned (NYT has since removed
+several words from rotation).
+
+The kept words are those WordleBot weights at ≥36% — the weights are sharply
+bimodal, so this keeps the plausible cluster and drops near-impossible
+entries (mostly obscure words and past-tense forms) — plus a small manual
+allow list, minus a small manual deny list of words the NYT is unlikely to
+ever use as an answer. As of June 2026 the list covers every historical
+answer except MOULT and HUMPH (pre-NYT-era picks, deliberately excluded) and
+BOOBY (denied). Regenerate with `scripts/build-wordlist.ps1`, which prints
+any historical answers the rules exclude.
 
 ## Running locally
 
