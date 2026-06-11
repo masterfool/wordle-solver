@@ -23,26 +23,31 @@ Write-Host "Serving $root at http://localhost:$Port/ (Ctrl+C to stop)"
 try {
     while ($listener.IsListening) {
         $context = $listener.GetContext()
-        $request = $context.Request
-        $response = $context.Response
+        # A client hanging up mid-response must not take the server down.
+        try {
+            $request = $context.Request
+            $response = $context.Response
 
-        $relative = $request.Url.AbsolutePath.TrimStart('/')
-        if ($relative -eq '') { $relative = 'index.html' }
-        $path = Join-Path $root $relative
+            $relative = $request.Url.AbsolutePath.TrimStart('/')
+            if ($relative -eq '') { $relative = 'index.html' }
+            $path = Join-Path $root $relative
 
-        if ((Test-Path $path -PathType Leaf) -and
-            ([System.IO.Path]::GetFullPath($path)).StartsWith($root.Path)) {
-            $bytes = [System.IO.File]::ReadAllBytes($path)
-            $ext = [System.IO.Path]::GetExtension($path).ToLower()
-            if ($mimeTypes.ContainsKey($ext)) {
-                $response.ContentType = $mimeTypes[$ext]
+            if ((Test-Path $path -PathType Leaf) -and
+                ([System.IO.Path]::GetFullPath($path)).StartsWith($root.Path)) {
+                $bytes = [System.IO.File]::ReadAllBytes($path)
+                $ext = [System.IO.Path]::GetExtension($path).ToLower()
+                if ($mimeTypes.ContainsKey($ext)) {
+                    $response.ContentType = $mimeTypes[$ext]
+                }
+                $response.ContentLength64 = $bytes.Length
+                $response.OutputStream.Write($bytes, 0, $bytes.Length)
+            } else {
+                $response.StatusCode = 404
             }
-            $response.ContentLength64 = $bytes.Length
-            $response.OutputStream.Write($bytes, 0, $bytes.Length)
-        } else {
-            $response.StatusCode = 404
+            $response.Close()
+        } catch {
+            try { $context.Response.Abort() } catch {}
         }
-        $response.Close()
     }
 } finally {
     $listener.Stop()

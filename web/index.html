@@ -2,24 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wordle Solver</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <p id="output">Loading solver…</p>
-  <script type="module">
-    import init, { suggest, remainingCount } from './pkg/wordle_solver.js';
-
-    const output = document.getElementById('output');
-    try {
-      await init();
-      const total = remainingCount('');
-      const s = suggest('align:bbbbb');
-      output.textContent =
-        `Word list: ${total} words. After align:bbbbb, suggest "${s.word}" ` +
-        `(${s.candidates} candidates, ${s.expectedGuesses.toFixed(3)} expected guesses).`;
-    } catch (e) {
-      output.textContent = `Solver failed: ${e}`;
-    }
-  </script>
+  <header>
+    <h1>Wordle Solver</h1>
+  </header>
+  <main>
+    <div id="board" aria-label="game board"></div>
+    <div id="status" class="status">Loading solver…</div>
+    <div class="controls">
+      <button id="suggest" disabled>Suggest next guess</button>
+      <button id="clear">Clear</button>
+    </div>
+    <p class="help">
+      Type the word you guessed, then set each letter's color to match
+      Wordle's feedback: click a tile, or cycle the latest letter with
+      <kbd>↑</kbd>/<kbd>↓</kbd>. Press <kbd>Tab</kbd> (or the button) to get a
+      suggestion — it appears all black, so recolor it once you've played it.
+    </p>
+  </main>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

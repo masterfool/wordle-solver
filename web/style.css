@@ -1,0 +1,135 @@
+/* Mimics the official Wordle app's dark theme. */
+:root {
+  --bg: #121213;
+  --text: #ffffff;
+  --muted: #818384;
+  --border-empty: #3a3a3c;
+  --green: #538d4e;
+  --yellow: #b59f3b;
+  --black: #3a3a3c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+header {
+  border-bottom: 1px solid var(--border-empty);
+  text-align: center;
+}
+
+h1 {
+  margin: 10px 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px 12px;
+}
+
+#board {
+  display: grid;
+  grid-template-rows: repeat(6, 62px);
+  gap: 5px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(5, 62px);
+  gap: 5px;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  user-select: none;
+  border: 2px solid var(--border-empty);
+  color: var(--text);
+}
+
+.tile.filled {
+  cursor: pointer;
+  border-color: transparent;
+}
+
+.tile.black {
+  background: var(--black);
+}
+
+.tile.yellow {
+  background: var(--yellow);
+}
+
+.tile.green {
+  background: var(--green);
+}
+
+.status {
+  min-height: 1.4em;
+  font-size: 1rem;
+  color: #d7dadc;
+}
+
+.status.error {
+  color: #f5793a;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+}
+
+button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--muted);
+}
+
+#suggest {
+  background: var(--green);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.help {
+  max-width: 340px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+kbd {
+  padding: 1px 4px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  font-family: inherit;
+}
