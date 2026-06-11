@@ -1,0 +1,11 @@
+[package]
+name = "WordleSolver"
+version = "0.1.0"
+authors = ["Nathan Figueroa <nathanfig@gmail.com>"]
+edition = "2018"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+multimap = "0.10.0"
+rand = "0.8.5"
