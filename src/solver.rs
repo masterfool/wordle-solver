@@ -7,9 +7,9 @@ use crate::coloring::Coloring;
 
 /// The word the solver picks on an empty board, precomputed by running the
 /// CLI with no arguments (a multi-minute search) so the web app can answer
-/// instantly. Expected guesses: 3.713. Ties break randomly, so regenerating
+/// instantly. Expected guesses: 3.669. Ties break randomly, so regenerating
 /// may legitimately produce a different word with the same total.
-pub const FIRST_GUESS: &str = "scamp";
+pub const FIRST_GUESS: &str = "place";
 
 /// One completed guess and the coloring Wordle showed for it.
 #[derive(Clone, Debug)]
