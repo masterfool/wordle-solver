@@ -1352,10 +1352,8 @@ kefir
 kempt
 khaki
 kiddo
-kinda
 kinky
 kiosk
-kissy
 kitty
 klutz
 knack
@@ -1569,7 +1567,6 @@ minus
 mirin
 mirth
 miser
-missy
 misty
 miter
 mixer
