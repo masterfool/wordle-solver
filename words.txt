@@ -1210,7 +1210,6 @@ hence
 henna
 heron
 hertz
-hider
 hijab
 hiker
 hilly
@@ -1471,7 +1470,6 @@ loyal
 lucid
 lucky
 lucre
-luger
 lumen
 lumpy
 lunar
@@ -1741,7 +1739,6 @@ panty
 papal
 paper
 parch
-parer
 parka
 parry
 parse
@@ -1892,6 +1889,7 @@ proxy
 prude
 prune
 psalm
+pshaw
 psych
 pubic
 pudge
