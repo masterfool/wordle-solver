@@ -18,15 +18,25 @@ $ErrorActionPreference = 'Stop'
 $weightFloor = 36.0
 
 # Gap words (1-36% weight) judged plausible enough to keep anyway.
-$allow = @('debar', 'dowse', 'defog', 'achoo', 'lemma', 'caret', 'octal')
+$allow = @('debar', 'dowse', 'defog', 'achoo', 'lemma', 'caret', 'octal',
+           'ovate', 'pshaw')
 
 # Editorial prune: words the NYT is judged unlikely to ever pick as an
 # answer (in the spirit of their own removals of slave/wench/lynch), even
-# though WordleBot still lists them. Applied last, so it wins over the
-# weight rule and the allow list. booby was once a real answer; pruning it
-# is a deliberate bet that it won't repeat.
-$deny = @('hussy', 'bigot', 'harem', 'butch', 'nappy', 'moron', 'idiot',
-          'fatty', 'feces', 'fecal', 'urine', 'vomit', 'booby')
+# though WordleBot still lists them. booby was once a real answer; pruning
+# it is a deliberate bet that it won't repeat.
+$denyEditorial = @('hussy', 'bigot', 'harem', 'butch', 'nappy', 'moron',
+                   'idiot', 'fatty', 'feces', 'fecal', 'urine', 'vomit',
+                   'booby')
+
+# Implausibility prune: words that clear the weight floor but read as too
+# obscure, too dialectal, or too much of a bare -er/-y derivation to be a
+# likely answer. Judged one at a time as they turn up in play.
+$denyImplausible = @('capon', 'carer', 'carob', 'hammy', 'hider', 'hinky',
+                     'jammy', 'kinda', 'kissy', 'luger', 'missy', 'parer')
+
+# Applied last, so denials win over the weight rule and the allow list.
+$deny = $denyEditorial + $denyImplausible
 
 Write-Host 'Fetching WordleBot weights from wordletools.azurewebsites.net...'
 $weightsPage = (Invoke-WebRequest 'https://wordletools.azurewebsites.net/weightedbottles?SortOrder=ByWeight&submit=Submit' -UseBasicParsing).Content
