@@ -1059,13 +1059,11 @@ ghost
 ghoul
 giant
 giddy
-gimme
 girly
 girth
 given
 giver
 gizmo
-glace
 glade
 gland
 glare
@@ -1097,7 +1095,6 @@ golem
 golly
 gonad
 goner
-gonna
 gonzo
 goody
 gooey
@@ -1105,8 +1102,6 @@ goofy
 goopy
 goose
 gorge
-gorse
-gotta
 gouge
 gourd
 grace
