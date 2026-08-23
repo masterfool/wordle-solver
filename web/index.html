@@ -13,17 +13,18 @@
   <main>
     <div id="board" aria-label="game board"></div>
     <div id="status" class="status">Loading solver…</div>
+    <div id="keyboard" aria-label="on-screen keyboard"></div>
     <div class="controls">
-      <button id="suggest" disabled>Suggest next guess</button>
       <button id="clear">Clear</button>
     </div>
     <p class="help">
-      Type the word you guessed, then set each letter's color to match
-      Wordle's feedback: click a tile, or pick one with
+      Type the word you guessed — on the keyboard above, or your own — then
+      set each letter's color to match Wordle's feedback by tapping its tile.
+      With a physical keyboard you can also pick a tile with
       <kbd>←</kbd>/<kbd>→</kbd> and recolor it with <kbd>↑</kbd>/<kbd>↓</kbd>.
-      Press <kbd>Tab</kbd> (or the button) to get a suggestion — colors the
-      solver is already sure of are filled in; fix up the rest once you've
-      played it. <kbd>Esc</kbd> clears the board.
+      Press <em>Suggest</em> (or <kbd>Tab</kbd>) to get a suggestion — colors
+      the solver is already sure of are filled in; fix up the rest once you've
+      played it. <em>Clear</em> (or <kbd>Esc</kbd>) starts over.
     </p>
   </main>
   <script type="module" src="app.js"></script>

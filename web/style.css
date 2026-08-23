@@ -7,6 +7,12 @@
   --green: #538d4e;
   --yellow: #b59f3b;
   --black: #3a3a3c;
+  --key: #818384;
+  /* Tiles shrink to fit both narrow and short screens; the subtrahend is
+     roughly what the header, status line and keyboard take up. The max()
+     is a floor, so a very short window scrolls rather than collapsing. */
+  --tile: max(30px, min(62px, (100vw - 48px) / 5, (100vh - 330px) / 6));
+  --key-height: 58px;
 }
 
 * {
@@ -15,6 +21,9 @@
 
 body {
   margin: 0;
+  /* No double-tap zoom: every tap here is a tile or a key. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   background: var(--bg);
   color: var(--text);
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -41,15 +50,26 @@ main {
   padding: 24px 12px;
 }
 
+@media (max-height: 720px) {
+  :root {
+    --key-height: 46px;
+  }
+
+  main {
+    gap: 10px;
+    padding: 12px;
+  }
+}
+
 #board {
   display: grid;
-  grid-template-rows: repeat(6, 62px);
+  grid-template-rows: repeat(6, var(--tile));
   gap: 5px;
 }
 
 .row {
   display: grid;
-  grid-template-columns: repeat(5, 62px);
+  grid-template-columns: repeat(5, var(--tile));
   gap: 5px;
 }
 
@@ -57,7 +77,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2rem;
+  font-size: calc(var(--tile) * 0.52);
   font-weight: 700;
   text-transform: uppercase;
   user-select: none;
@@ -85,6 +105,65 @@ main {
 .tile.selected {
   outline: 2px solid #d7dadc;
   outline-offset: 1px;
+}
+
+#keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.key-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Keys share the row evenly; the letter rows are 10, 9 and 9 keys wide, so
+   the shorter rows just end up with slightly wider keys, as in Wordle. */
+.key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--key-height);
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  font-size: calc(var(--key-height) * 0.42);
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  color: var(--text);
+  background: var(--key);
+}
+
+.key-spacer {
+  flex: 0.5 1 0;
+}
+
+/* Wide enough for SUGGEST, whose label is sized off the viewport: scaling it
+   off the key's height, as the letter keys are, made it wider than the key. */
+.key.wide {
+  flex: 2.2 1 0;
+  padding: 0 2px;
+  font-size: clamp(0.5rem, 2.4vw, 0.85rem);
+  white-space: nowrap;
+}
+
+/* The backspace glyph is one character, so it keeps the letter-key sizing. */
+.key.icon {
+  font-size: calc(var(--key-height) * 0.38);
+}
+
+.key:active {
+  background: #a2a4a6;
+}
+
+.key:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .status {

@@ -16,7 +16,7 @@ let selectedCol = null;
 
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
-const suggestButton = document.getElementById('suggest');
+const keyboardEl = document.getElementById('keyboard');
 const clearButton = document.getElementById('clear');
 
 // Build the fixed 6x5 grid once; render() maps state onto it.
@@ -48,7 +48,7 @@ worker.onmessage = (event) => {
   if (message.type === 'ready') {
     solverReady = true;
     firstGuess = message.firstGuess;
-    suggestButton.disabled = false;
+    setSuggestEnabled(true);
     refreshCount();
   } else if (message.type === 'suggest') {
     onSuggestion(message);
@@ -59,6 +59,66 @@ worker.onmessage = (event) => {
 worker.onerror = (event) => {
   setStatus(`Solver error: ${event.message}`, true);
 };
+
+// On-screen keyboard, so the solver is usable on a phone: mobile browsers
+// only raise their own keyboard for a focused text input, and there are none.
+const KEYBOARD_ROWS = [
+  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+  ['suggest', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'backspace'],
+];
+const suggestKey = buildKeyboard();
+
+function buildKeyboard() {
+  let suggestButton = null;
+  for (const keys of KEYBOARD_ROWS) {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'key-row';
+    // The middle row is a key short, so it sits half a key in on each side.
+    const indented = keys.length === 9 && keys.every((key) => key.length === 1);
+    if (indented) {
+      rowEl.appendChild(spacer());
+    }
+    for (const key of keys) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = key.length > 1 ? 'key wide' : 'key';
+      if (key === 'suggest') {
+        button.textContent = 'Suggest';
+        button.disabled = true; // Until the solver reports itself ready.
+        button.addEventListener('click', requestSuggestion);
+        suggestButton = button;
+      } else if (key === 'backspace') {
+        button.textContent = '⌫';
+        button.className += ' icon';
+        button.setAttribute('aria-label', 'backspace');
+        button.addEventListener('click', deleteLetter);
+      } else {
+        button.textContent = key;
+        button.addEventListener('click', () => addLetter(key));
+      }
+      // Don't let a key take focus: the document-level key handling assumes
+      // keystrokes reach the document, not a button that would swallow them.
+      button.addEventListener('mousedown', (event) => event.preventDefault());
+      rowEl.appendChild(button);
+    }
+    if (indented) {
+      rowEl.appendChild(spacer());
+    }
+    keyboardEl.appendChild(rowEl);
+  }
+  return suggestButton;
+}
+
+function spacer() {
+  const el = document.createElement('div');
+  el.className = 'key-spacer';
+  return el;
+}
+
+function setSuggestEnabled(enabled) {
+  suggestKey.disabled = !enabled;
+}
 
 function render() {
   const selected = selectedTile();
@@ -222,14 +282,14 @@ function requestSuggestion() {
     return;
   }
   thinking = true;
-  suggestButton.disabled = true;
+  setSuggestEnabled(false);
   setStatus('Thinking…');
   worker.postMessage({ id: ++requestId, type: 'suggest', clues: completedClues() });
 }
 
 function onSuggestion(message) {
   thinking = false;
-  suggestButton.disabled = false;
+  setSuggestEnabled(true);
   if (message.id !== requestId) {
     return; // The board changed while this suggestion was being computed.
   }
@@ -279,7 +339,6 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
 });
 
-suggestButton.addEventListener('click', requestSuggestion);
 clearButton.addEventListener('click', clearBoard);
 
 render();

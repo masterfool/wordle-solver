@@ -10,13 +10,15 @@ solver suggests the next word that minimizes the expected number of guesses.
 
 ## How to use it
 
-- **Type** the word you guessed; letters appear black by default.
-- **Set the colors** to match Wordle's feedback: click a tile, or cycle the
-  most recent letter with <kbd>↑</kbd>/<kbd>↓</kbd>.
-- **Press <kbd>Tab</kbd>** (or the *Suggest next guess* button) to get a
-  suggestion. It's added to the board all black — after you play it in
-  Wordle, recolor it to match the real feedback.
-- **Clear** starts over.
+- **Type** the word you guessed, on the on-screen keyboard or your own;
+  letters appear black by default.
+- **Set the colors** to match Wordle's feedback: tap a tile to cycle it, or
+  with a physical keyboard pick a tile with <kbd>←</kbd>/<kbd>→</kbd> and
+  recolor it with <kbd>↑</kbd>/<kbd>↓</kbd>.
+- **Press *Suggest*** (or <kbd>Tab</kbd>) to get a suggestion. It's added to
+  the board with the colors the solver already knows are certain — after
+  you play it in Wordle, recolor the rest to match the real feedback.
+- **Clear** (or <kbd>Esc</kbd>) starts over.
 
 The status line shows how many words are still possible.
 
