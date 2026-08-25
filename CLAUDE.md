@@ -54,8 +54,9 @@ figure as the real signal.
 
 - Don't put the word count in README.md or in comments — it goes stale on
   every list edit. Describe the rules that produce the list instead.
-- `first-guess-result.txt` is scratch output from a search run. Leave it
-  untracked; don't commit it.
+- `first-guess-result.txt` is scratch output from a search run, kept out
+  of the repo by `.gitignore`. Redirect searches there rather than to a new
+  filename, so the ignore rule keeps covering them.
 - Pushes to `main` deploy to GitHub Pages via
   `.github/workflows/deploy.yml`. Commit when asked, but don't push unless
   the user asks for it.
