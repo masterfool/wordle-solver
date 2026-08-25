@@ -18,23 +18,20 @@ $ErrorActionPreference = 'Stop'
 $weightFloor = 36.0
 
 # Gap words (1-36% weight) judged plausible enough to keep anyway.
-$allow = @('debar', 'dowse', 'defog', 'achoo', 'lemma', 'caret', 'octal',
+$allow = @('achoo', 'caret', 'debar', 'defog', 'dowse', 'lemma', 'octal',
            'ovate', 'pshaw')
 
 # Editorial prune: words the NYT is judged unlikely to ever pick as an
-# answer (in the spirit of their own removals of slave/wench/lynch), even
-# though WordleBot still lists them. booby was once a real answer; pruning
-# it is a deliberate bet that it won't repeat.
-$denyEditorial = @('hussy', 'bigot', 'harem', 'butch', 'nappy', 'moron',
-                   'idiot', 'fatty', 'feces', 'fecal', 'urine', 'vomit',
-                   'booby')
+# answer (in the spirit of their own removals of slave/wench/lynch).
+$denyEditorial = @('bigot', 'booby', 'fatty', 'fecal', 'feces', 'harem',
+                   'hussy', 'idiot', 'moron', 'nappy', 'urine', 'vomit')
 
 # Implausibility prune: words that clear the weight floor but read as too
-# obscure, too dialectal, or too much of a bare -er/-y derivation to be a
-# likely answer. Judged one at a time as they turn up in play.
-$denyImplausible = @('capon', 'carer', 'carob', 'gimme', 'glace', 'gonna',
-                     'gorse', 'gotta', 'hammy', 'hider', 'hinky', 'jammy',
-                     'kinda', 'kissy', 'luger', 'missy', 'parer')
+# obscure, too dialectal, or too uncommon to be a likely answer.
+$denyImplausible = @('capon', 'carer', 'carob', 'flyby', 'folky', 'franc',
+                     'freer', 'frise', 'frosh', 'fugal', 'gimme', 'glace',
+                     'gonna', 'gorse', 'gotta', 'hammy', 'hider', 'hinky',
+                     'jammy', 'kinda', 'kissy', 'luger', 'missy', 'parer')
 
 # Applied last, so denials win over the weight rule and the allow list.
 $deny = $denyEditorial + $denyImplausible

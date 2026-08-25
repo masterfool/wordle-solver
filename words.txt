@@ -393,6 +393,7 @@ bursa
 burst
 bushy
 busty
+butch
 butte
 buxom
 buyer
@@ -961,7 +962,6 @@ flung
 flunk
 flush
 flute
-flyby
 flyer
 foamy
 focal
@@ -971,7 +971,6 @@ foggy
 foist
 folic
 folio
-folky
 folly
 foray
 force
@@ -987,24 +986,20 @@ foyer
 frack
 frail
 frame
-franc
 frank
 fraud
 freak
 freed
-freer
 fresh
 friar
 fried
 frill
-frise
 frisk
 fritz
 frizz
 frock
 frond
 front
-frosh
 frost
 froth
 frown
@@ -1014,7 +1009,6 @@ frump
 fryer
 fudge
 fudgy
-fugal
 fugue
 fully
 fungi
