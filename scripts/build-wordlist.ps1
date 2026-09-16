@@ -28,10 +28,11 @@ $denyEditorial = @('bigot', 'booby', 'fatty', 'fecal', 'feces', 'harem',
 
 # Implausibility prune: words that clear the weight floor but read as too
 # obscure, too dialectal, or too uncommon to be a likely answer.
-$denyImplausible = @('capon', 'carer', 'carob', 'flyby', 'folky', 'franc',
-                     'freer', 'frise', 'frosh', 'fugal', 'gimme', 'glace',
-                     'gonna', 'gorse', 'gotta', 'hammy', 'hider', 'hinky',
-                     'jammy', 'kinda', 'kissy', 'luger', 'missy', 'parer')
+$denyImplausible = @('capon', 'carer', 'carob', 'carte', 'flyby', 'folky',
+                     'franc', 'freer', 'frise', 'frosh', 'fugal', 'gimme',
+                     'glace', 'gonna', 'gorse', 'gotta', 'hammy', 'hider',
+                     'hinky', 'jammy', 'kinda', 'kissy', 'luger', 'missy',
+                     'parer', 'spelt', 'whist')
 
 # Applied last, so denials win over the weight rule and the allow list.
 $deny = $denyEditorial + $denyImplausible

@@ -431,7 +431,6 @@ carny
 carol
 carom
 carry
-carte
 carve
 caste
 catch
@@ -2326,7 +2325,6 @@ spear
 speck
 speed
 spell
-spelt
 spend
 spent
 sperm
@@ -2805,7 +2803,6 @@ whiny
 whirl
 whirr
 whisk
-whist
 white
 whizz
 whole
