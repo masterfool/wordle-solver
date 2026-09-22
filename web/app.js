@@ -1,6 +1,6 @@
 const WORD_LENGTH = 5;
 const MAX_ROWS = 6;
-// Cycle order for ↑/click; ↓ goes the other way.
+// Cycle order for Space/↑/click; ↓ goes the other way.
 const COLOR_CYCLE = ['black', 'yellow', 'green'];
 
 // Board state: up to MAX_ROWS rows of { letters: [...], colors: [...] }.
@@ -10,7 +10,7 @@ let solverReady = false;
 let thinking = false;
 let requestId = 0;
 let firstGuess = null; // Precomputed opening word, delivered by the worker.
-// Column whose color ↑/↓ adjust, within the last non-empty row;
+// Column whose color Space/↑/↓ adjust, within the last non-empty row;
 // null means the most recently entered letter.
 let selectedCol = null;
 
@@ -138,7 +138,7 @@ function render() {
   }
 }
 
-// The tile ↑/↓ recolor: the selected column of the last non-empty row,
+// The tile Space/↑/↓ recolor: the selected column of the last non-empty row,
 // defaulting to its most recent letter.
 function selectedTile() {
   const rowIndex = rows.length - 1;
@@ -321,7 +321,7 @@ document.addEventListener('keydown', (event) => {
     addLetter(event.key.toLowerCase());
   } else if (event.key === 'Backspace') {
     deleteLetter();
-  } else if (event.key === 'ArrowUp') {
+  } else if (event.key === ' ' || event.key === 'ArrowUp') {
     cycleSelectedColor(1);
   } else if (event.key === 'ArrowDown') {
     cycleSelectedColor(-1);
@@ -329,7 +329,7 @@ document.addEventListener('keydown', (event) => {
     moveSelection(-1);
   } else if (event.key === 'ArrowRight') {
     moveSelection(1);
-  } else if (event.key === 'Tab') {
+  } else if (event.key === 'Enter' || event.key === 'Tab') {
     requestSuggestion();
   } else if (event.key === 'Escape') {
     clearBoard();
@@ -340,5 +340,8 @@ document.addEventListener('keydown', (event) => {
 });
 
 clearButton.addEventListener('click', clearBoard);
+// Same as the on-screen keys: a focused Clear button would otherwise treat
+// Enter/Space as a click and wipe the board.
+clearButton.addEventListener('mousedown', (event) => event.preventDefault());
 
 render();
