@@ -1979,7 +1979,6 @@ reiki
 relax
 relay
 relic
-relit
 remap
 remit
 remix
@@ -2660,7 +2659,6 @@ tweak
 tweed
 tween
 tweet
-twerk
 twerp
 twice
 twill

@@ -24,7 +24,8 @@ $allow = @('achoo', 'caret', 'debar', 'defog', 'dowse', 'lemma', 'octal',
 # Editorial prune: words the NYT is judged unlikely to ever pick as an
 # answer (in the spirit of their own removals of slave/wench/lynch).
 $denyEditorial = @('bigot', 'booby', 'fatty', 'fecal', 'feces', 'harem',
-                   'hussy', 'idiot', 'moron', 'nappy', 'urine', 'vomit')
+                   'hussy', 'idiot', 'moron', 'nappy', 'twerk', 'urine',
+                   'vomit')
 
 # Implausibility prune: words that clear the weight floor but read as too
 # obscure, too dialectal, or too uncommon to be a likely answer.
@@ -32,7 +33,7 @@ $denyImplausible = @('capon', 'carer', 'carob', 'carte', 'flyby', 'folky',
                      'franc', 'freer', 'frise', 'frosh', 'fugal', 'gimme',
                      'glace', 'gonna', 'gorse', 'gotta', 'hammy', 'hider',
                      'hinky', 'jammy', 'kinda', 'kissy', 'luger', 'missy',
-                     'parer', 'spelt', 'whist')
+                     'parer', 'relit', 'spelt', 'whist')
 
 # Applied last, so denials win over the weight rule and the allow list.
 $deny = $denyEditorial + $denyImplausible
