@@ -57,6 +57,15 @@ impl Coloring {
         }
     }
 
+    /// One more than the largest value [`Coloring::index`] can return.
+    pub(crate) const INDEX_COUNT: usize = 243;
+
+    /// The coloring read as a five-digit base-3 number: a small integer unique
+    /// to it, for compact storage and indexing arrays. All green is the highest.
+    pub(crate) fn index(&self) -> u8 {
+        self.pairs().iter().fold(0, |index, &pair| index * 3 + pair as u8)
+    }
+
     pub fn is_all_green(&self) -> bool {
         *self == Self::ALL_GREEN
     }

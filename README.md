@@ -99,7 +99,7 @@ cargo run --release -- crane:bygbb pilot:bbbyg
 ```
 
 With no arguments it searches for the best opening word from scratch, which
-takes a few minutes (the result is already embedded as
+takes several seconds (the result is already embedded as
 `solver::FIRST_GUESS`).
 
 Run the tests with `cargo test`.

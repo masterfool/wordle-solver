@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::str::FromStr;
 
 use rand::seq::SliceRandom;
@@ -6,7 +5,7 @@ use rand::seq::SliceRandom;
 use crate::coloring::Coloring;
 
 /// The word the solver picks on an empty board, precomputed by running the
-/// CLI with no arguments (a multi-minute search) so the web app can answer
+/// CLI with no arguments (a search of several seconds) so the web app can answer
 /// instantly. Expected guesses: 3.653. Ties break randomly, so regenerating
 /// may legitimately produce a different word with the same total.
 pub const FIRST_GUESS: &str = "plate";
@@ -130,9 +129,10 @@ struct Choice {
 /// guesses across all cores. Only the first level is parallelized — each
 /// top-level guess is already a large independent unit of work — and the
 /// branch-and-bound budget is shared through an atomic so threads still prune
-/// against the best total found anywhere. Returns the same word as the
-/// sequential search (the first candidate in list order with the minimal
-/// total); the shared bound only affects how much work pruning skips.
+/// against the best total found anywhere. Guesses are handed out most
+/// promising first, so that budget gets tight early. Returns the first
+/// candidate in list order with the minimal total; neither the evaluation
+/// order nor the shared bound affects which word that is.
 #[cfg(not(target_arch = "wasm32"))]
 fn search_top(ids: &[usize], matrix: &ColoringMatrix, max_depth: usize, max_steps: usize) -> Option<Choice> {
     use rayon::prelude::*;
@@ -142,27 +142,19 @@ fn search_top(ids: &[usize], matrix: &ColoringMatrix, max_depth: usize, max_step
         return search(ids, matrix, max_depth, max_steps);
     }
 
-    let best_steps = AtomicUsize::new(max_steps + 1);
-    let totals: Vec<Option<usize>> = ids
-        .par_iter()
-        .map(|&guess| {
+    let best_steps = AtomicUsize::new(max_steps);
+    // par_bridge rather than par_iter: it hands guesses out in ranked order,
+    // where par_iter would start each thread in a different part of the list.
+    ranked_guesses(ids, matrix)
+        .into_iter()
+        .par_bridge()
+        .filter_map(|(_, guess)| {
             let bound = best_steps.load(Ordering::Relaxed);
             let steps = evaluate_guess(guess, ids, matrix, max_depth, bound)?;
             best_steps.fetch_min(steps, Ordering::Relaxed);
-            Some(steps)
+            Some(Choice { id: guess, steps })
         })
-        .collect();
-
-    ids.iter()
-        .zip(totals)
-        .filter_map(|(&id, steps)| steps.map(|steps| Choice { id, steps }))
-        .fold(None, |best: Option<Choice>, choice| {
-            match best {
-                Some(best) if best.steps <= choice.steps => Some(best),
-                _ => Some(choice),
-            }
-        })
-        .filter(|best| best.steps <= max_steps)
+        .min_by_key(|choice| (choice.steps, choice.id))
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -174,6 +166,10 @@ fn search_top(ids: &[usize], matrix: &ColoringMatrix, max_depth: usize, max_step
 /// word in `ids`, or `None` if no strategy stays within `max_steps` total
 /// steps and `max_depth` further guesses.
 fn search(ids: &[usize], matrix: &ColoringMatrix, max_depth: usize, max_steps: usize) -> Option<Choice> {
+    if min_steps(ids.len()) > max_steps {
+        return None;
+    }
+
     if ids.len() == 1 {
         return Some(Choice { id: ids[0], steps: 1 });
     }
@@ -187,19 +183,78 @@ fn search(ids: &[usize], matrix: &ColoringMatrix, max_depth: usize, max_steps: u
         return Some(Choice { id: ids[0], steps: 3 });
     }
 
-    let mut best: Option<Choice> = None;
-    let mut best_steps = max_steps + 1;
+    if max_depth == 2 {
+        // The next guess must be the last wrong one, so it has to tell every
+        // candidate apart.
+        return ids
+            .iter()
+            .find(|&&guess| separates_all(guess, ids, matrix))
+            .map(|&id| Choice { id, steps: min_steps(ids.len()) });
+    }
 
-    for &guess in ids {
-        if let Some(steps) = evaluate_guess(guess, ids, matrix, max_depth, best_steps) {
-            if steps < best_steps {
-                best = Some(Choice { id: guess, steps });
-                best_steps = steps;
-            }
+    let mut best: Option<Choice> = None;
+    let mut bound = max_steps;
+
+    for (lower_bound, guess) in ranked_guesses(ids, matrix) {
+        if lower_bound > bound {
+            // Ranked by lower bound, so no later guess can do better.
+            break;
+        }
+        if let Some(steps) = evaluate_guess(guess, ids, matrix, max_depth, bound) {
+            best = Some(Choice { id: guess, steps });
+            // From here on only a strict improvement is interesting.
+            bound = steps - 1;
         }
     }
 
     best
+}
+
+/// The fewest total guesses that could possibly reach `n` candidates: one
+/// for the word guessed first, two for each of the others.
+fn min_steps(n: usize) -> usize {
+    2 * n - 1
+}
+
+/// The set of colorings seen so far while playing one guess.
+#[derive(Default)]
+struct ColoringSet([u64; Coloring::INDEX_COUNT.div_ceil(64)]);
+
+impl ColoringSet {
+    /// Adds a coloring index, returning whether it was new.
+    fn insert(&mut self, index: u8) -> bool {
+        let word = &mut self.0[usize::from(index / 64)];
+        let bit = 1 << (index % 64);
+        let is_new = *word & bit == 0;
+        *word |= bit;
+        is_new
+    }
+}
+
+/// Whether `guess` gives a different coloring for every word in `ids`.
+fn separates_all(guess: usize, ids: &[usize], matrix: &ColoringMatrix) -> bool {
+    let row = matrix.row(guess);
+    let mut seen = ColoringSet::default();
+    ids.iter().all(|&target| seen.insert(row[target]))
+}
+
+/// Every guess in `ids` with a lower bound on its total, lowest (most
+/// promising) first. The bound assumes [`min_steps`] for each group the
+/// guess leaves, so it depends only on how many groups there are.
+fn ranked_guesses(ids: &[usize], matrix: &ColoringMatrix) -> Vec<(usize, usize)> {
+    let mut ranked: Vec<(usize, usize)> = ids
+        .iter()
+        .map(|&guess| {
+            let row = matrix.row(guess);
+            let mut seen = ColoringSet::default();
+            let groups = ids.iter().filter(|&&target| seen.insert(row[target])).count();
+            // ids.len() for this guess, plus 2 * size - 1 for each group
+            // other than the all-green one.
+            (ids.len() + 2 * (ids.len() - 1) - (groups - 1), guess)
+        })
+        .collect();
+    ranked.sort_unstable();
+    ranked
 }
 
 /// Total guesses to reach every word in `ids` when `guess` is played first,
@@ -212,19 +267,21 @@ fn evaluate_guess(
     max_depth: usize,
     bound: usize,
 ) -> Option<usize> {
-    // Every candidate costs one step for this guess.
-    let mut steps = ids.len();
+    let mut groups = partition_by_guess(ids, guess, matrix);
+    // Small groups are cheap to search, and one that can't be solved within
+    // max_depth rules the guess out before any time goes into the big ones.
+    groups.sort_by_key(|group| group.len());
 
-    for (coloring, group) in partition_by_guess(ids, guess, matrix) {
-        // The all-green group is the guess itself, already solved.
-        if coloring.is_all_green() {
-            continue;
-        }
+    // Every candidate costs one step for this guess. Groups not yet searched
+    // count at their lower bound; each search replaces it with the real cost.
+    let mut steps = ids.len() + groups.iter().map(|group| min_steps(group.len())).sum::<usize>();
+    if steps > bound {
+        return None;
+    }
 
-        steps += search(&group, matrix, max_depth - 1, bound)?.steps;
-        if steps > bound {
-            return None;
-        }
+    for group in &groups {
+        let others = steps - min_steps(group.len());
+        steps = others + search(group, matrix, max_depth - 1, bound - others)?.steps;
     }
 
     Some(steps)
@@ -232,24 +289,31 @@ fn evaluate_guess(
 
 /// Groups the candidates by the coloring they would produce if `guess` were
 /// played against them. Words in the same group are indistinguishable to
-/// that guess.
-fn partition_by_guess(
-    ids: &[usize],
-    guess: usize,
-    matrix: &ColoringMatrix,
-) -> HashMap<Coloring, Vec<usize>> {
-    let mut groups: HashMap<Coloring, Vec<usize>> = HashMap::new();
+/// that guess. The all-green group, `guess` itself, is left out: it is
+/// already solved.
+fn partition_by_guess(ids: &[usize], guess: usize, matrix: &ColoringMatrix) -> Vec<Vec<usize>> {
+    let row = matrix.row(guess);
+    let mut slots = [u8::MAX; Coloring::INDEX_COUNT];
+    let mut groups: Vec<Vec<usize>> = Vec::new();
     for &target in ids {
-        groups.entry(matrix.get(guess, target)).or_default().push(target);
+        if target == guess {
+            continue;
+        }
+        let slot = &mut slots[usize::from(row[target])];
+        if *slot == u8::MAX {
+            *slot = groups.len() as u8;
+            groups.push(Vec::new());
+        }
+        groups[usize::from(*slot)].push(target);
     }
     groups
 }
 
-/// Colorings for every (guess, target) pair of the current candidates,
+/// Coloring indexes for every (guess, target) pair of the current candidates,
 /// precomputed because the search revisits them heavily.
 struct ColoringMatrix {
     n: usize,
-    data: Vec<Coloring>,
+    data: Vec<u8>,
 }
 
 impl ColoringMatrix {
@@ -258,14 +322,15 @@ impl ColoringMatrix {
         let mut data = Vec::with_capacity(n * n);
         for guess in words {
             for target in words {
-                data.push(Coloring::of_guess(guess, target));
+                data.push(Coloring::of_guess(guess, target).index());
             }
         }
         ColoringMatrix { n, data }
     }
 
-    fn get(&self, guess: usize, target: usize) -> Coloring {
-        self.data[guess * self.n + target]
+    /// The coloring index of every target when `guess` is played.
+    fn row(&self, guess: usize) -> &[u8] {
+        &self.data[guess * self.n..][..self.n]
     }
 }
 

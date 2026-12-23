@@ -30,8 +30,8 @@ The steps are the same whether you are removing or adding:
    - **Added a word** → add it to `$allow`, otherwise the weight floor drops
      it again on the next regeneration.
 3. **Recalculate the opening word.** `cargo run --release` with no arguments
-   searches from scratch; it takes a few minutes, so run it in the
-   background. Update both `solver::FIRST_GUESS` and the `Expected guesses:`
+   searches from scratch; it takes several seconds in a release build.
+   Update both `solver::FIRST_GUESS` and the `Expected guesses:`
    figure in the doc comment above it, even when the word itself is
    unchanged.
 4. **`cargo test`** — `first_guess_is_a_real_candidate` catches a
