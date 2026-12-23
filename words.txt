@@ -1711,7 +1711,6 @@ oxide
 ozone
 pacer
 paddy
-padre
 paean
 pagan
 pager
@@ -1844,6 +1843,7 @@ pound
 pouty
 power
 prank
+prate
 prawn
 preen
 press
@@ -2085,7 +2085,6 @@ sauna
 saute
 saver
 savor
-savoy
 savvy
 scald
 scale
